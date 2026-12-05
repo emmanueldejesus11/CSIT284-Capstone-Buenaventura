@@ -1,8 +1,10 @@
 import 'package:flutter/material.dart';
 import '../models/announcement.dart';
+import '../services/announcement_service.dart';
 
 class AdminScreen extends StatefulWidget {
-  const AdminScreen({super.key});
+  final Announcement? existing;
+  const AdminScreen({super.key, this.existing});
 
   @override
   State<AdminScreen> createState() => _AdminScreenState();
@@ -10,8 +12,19 @@ class AdminScreen extends StatefulWidget {
 
 class _AdminScreenState extends State<AdminScreen> {
   final _formKey = GlobalKey<FormState>();
-  final _titleCtrl = TextEditingController();
-  final _bodyCtrl = TextEditingController();
+  final _service = AnnouncementService();
+  late final TextEditingController _titleCtrl;
+  late final TextEditingController _bodyCtrl;
+  bool _saving = false;
+
+  bool get _isEdit => widget.existing != null;
+
+  @override
+  void initState() {
+    super.initState();
+    _titleCtrl = TextEditingController(text: widget.existing?.title ?? '');
+    _bodyCtrl = TextEditingController(text: widget.existing?.body ?? '');
+  }
 
   @override
   void dispose() {
@@ -20,21 +33,33 @@ class _AdminScreenState extends State<AdminScreen> {
     super.dispose();
   }
 
-  void _submit() {
+  Future<void> _submit() async {
     if (!_formKey.currentState!.validate()) return;
-    final post = Announcement(
-      id: DateTime.now().millisecondsSinceEpoch.toString(),
-      title: _titleCtrl.text.trim(),
-      body: _bodyCtrl.text.trim(),
-      createdAt: DateTime.now(),
-    );
-    Navigator.pop(context, post);
+    setState(() => _saving = true);
+    final title = _titleCtrl.text.trim();
+    final body = _bodyCtrl.text.trim();
+    try {
+      if (_isEdit) {
+        await _service.update(widget.existing!.id, title, body);
+      } else {
+        await _service.add(title, body);
+      }
+      if (mounted) Navigator.pop(context);
+    } catch (e) {
+      if (mounted) {
+        setState(() => _saving = false);
+        ScaffoldMessenger.of(context)
+            .showSnackBar(SnackBar(content: Text('Failed to save: $e')));
+      }
+    }
   }
 
   @override
   Widget build(BuildContext context) {
     return Scaffold(
-      appBar: AppBar(title: const Text('New Announcement')),
+      appBar: AppBar(
+        title: Text(_isEdit ? 'Edit Announcement' : 'New Announcement'),
+      ),
       body: Padding(
         padding: const EdgeInsets.all(16),
         child: Form(
@@ -61,7 +86,11 @@ class _AdminScreenState extends State<AdminScreen> {
               SizedBox(
                 width: double.infinity,
                 child: FilledButton(
-                    onPressed: _submit, child: const Text('Post')),
+                  onPressed: _saving ? null : _submit,
+                  child: Text(_saving
+                      ? 'Saving...'
+                      : (_isEdit ? 'Save changes' : 'Post')),
+                ),
               ),
             ],
           ),

@@ -1,6 +1,7 @@
 import 'package:flutter/material.dart';
-import '../data/dummy_data.dart';
 import '../models/announcement.dart';
+import '../services/announcement_service.dart';
+import '../widgets/announcement_card.dart';
 import 'admin_screen.dart';
 
 class HomeScreen extends StatefulWidget {
@@ -11,30 +12,49 @@ class HomeScreen extends StatefulWidget {
 }
 
 class _HomeScreenState extends State<HomeScreen> {
-  final List<Announcement> _items = [...dummyAnnouncements];
+  final _service = AnnouncementService();
+  bool _isAdmin = false;
 
-  Future<void> _openAdmin() async {
-    final result = await Navigator.push<Announcement>(
+  void _openForm([Announcement? existing]) {
+    Navigator.push(
       context,
-      MaterialPageRoute(builder: (_) => const AdminScreen()),
+      MaterialPageRoute(builder: (_) => AdminScreen(existing: existing)),
     );
-    if (result != null) {
-      setState(() => _items.insert(0, result));
-    }
   }
 
-  String _formatDate(DateTime d) =>
-      '${d.day}/${d.month}/${d.year} ${d.hour}:${d.minute.toString().padLeft(2, '0')}';
+  Future<void> _confirmDelete(Announcement a) async {
+    final ok = await showDialog<bool>(
+      context: context,
+      builder: (_) => AlertDialog(
+        title: const Text('Delete announcement?'),
+        content: Text(a.title),
+        actions: [
+          TextButton(
+              onPressed: () => Navigator.pop(context, false),
+              child: const Text('Cancel')),
+          FilledButton(
+              onPressed: () => Navigator.pop(context, true),
+              child: const Text('Delete')),
+        ],
+      ),
+    );
+    if (ok == true) await _service.delete(a.id);
+  }
 
   @override
   Widget build(BuildContext context) {
     return Scaffold(
       appBar: AppBar(
-        title: const Text('School Announcements'),
+        title: Text(_isAdmin ? 'Admin Mode' : 'School Announcements'),
         actions: [
-          // Hidden-ish admin entry: long-press the icon
+          if (_isAdmin)
+            IconButton(
+              tooltip: 'Seed dummy data (use once)',
+              icon: const Icon(Icons.cloud_upload),
+              onPressed: _service.seed,
+            ),
           GestureDetector(
-            onLongPress: _openAdmin,
+            onLongPress: () => setState(() => _isAdmin = !_isAdmin),
             child: const Padding(
               padding: EdgeInsets.all(16),
               child: Icon(Icons.campaign_outlined),
@@ -42,18 +62,36 @@ class _HomeScreenState extends State<HomeScreen> {
           ),
         ],
       ),
-      body: ListView.builder(
-        itemCount: _items.length,
-        itemBuilder: (context, i) {
-          final a = _items[i];
-          return Card(
-            margin: const EdgeInsets.symmetric(horizontal: 12, vertical: 6),
-            child: ListTile(
-              title: Text(a.title),
-              subtitle: Text(a.body, maxLines: 2, overflow: TextOverflow.ellipsis),
-              trailing: Text(_formatDate(a.createdAt),
-                  style: Theme.of(context).textTheme.bodySmall),
-            ),
+      floatingActionButton: _isAdmin
+          ? FloatingActionButton(
+              onPressed: () => _openForm(),
+              child: const Icon(Icons.add),
+            )
+          : null,
+      body: StreamBuilder<List<Announcement>>(
+        stream: _service.stream(),
+        builder: (context, snapshot) {
+          if (snapshot.hasError) {
+            return Center(child: Text('Error: ${snapshot.error}'));
+          }
+          if (!snapshot.hasData) {
+            return const Center(child: CircularProgressIndicator());
+          }
+          final items = snapshot.data!;
+          if (items.isEmpty) {
+            return const Center(child: Text('No announcements yet'));
+          }
+          return ListView.builder(
+            itemCount: items.length,
+            itemBuilder: (context, i) {
+              final a = items[i];
+              return AnnouncementCard(
+                announcement: a,
+                isAdmin: _isAdmin,
+                onEdit: () => _openForm(a),
+                onDelete: () => _confirmDelete(a),
+              );
+            },
           );
         },
       ),

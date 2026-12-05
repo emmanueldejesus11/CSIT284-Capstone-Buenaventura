@@ -1,0 +1,30 @@
+{
+  "project_info": {
+    "project_number": "868916707315",
+    "firebase_url": "https://flutter-apps-c55ca-default-rtdb.asia-southeast1.firebasedatabase.app",
+    "project_id": "flutter-apps-c55ca",
+    "storage_bucket": "flutter-apps-c55ca.firebasestorage.app"
+  },
+  "client": [
+    {
+      "client_info": {
+        "mobilesdk_app_id": "1:868916707315:android:705957edf355a803eb1c86",
+        "android_client_info": {
+          "package_name": "com.example.capstone_buenaventura"
+        }
+      },
+      "oauth_client": [],
+      "api_key": [
+        {
+          "current_key": "AIzaSyAQVxqWUcVkGDuts3-e9XGGCUA_7qtpUeU"
+        }
+      ],
+      "services": {
+        "appinvite_service": {
+          "other_platform_oauth_client": []
+        }
+      }
+    }
+  ],
+  "configuration_version": "1"
+}
