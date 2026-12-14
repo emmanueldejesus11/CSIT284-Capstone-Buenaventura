@@ -59,7 +59,6 @@ class DefaultFirebaseOptions {
     databaseURL: 'https://flutter-apps-c55ca-default-rtdb.asia-southeast1.firebasedatabase.app',
     storageBucket: 'flutter-apps-c55ca.firebasestorage.app',
   );
-
   static const FirebaseOptions ios = FirebaseOptions(
     apiKey: 'AIzaSyDqtPnvNPQpUjrvhu1K65QK4il74C2uh0E',
     appId: '1:868916707315:ios:4c663812738fe961eb1c86',
@@ -69,7 +68,6 @@ class DefaultFirebaseOptions {
     storageBucket: 'flutter-apps-c55ca.firebasestorage.app',
     iosBundleId: 'com.example.capstoneBuenaventura',
   );
-
   static const FirebaseOptions macos = FirebaseOptions(
     apiKey: 'AIzaSyDqtPnvNPQpUjrvhu1K65QK4il74C2uh0E',
     appId: '1:868916707315:ios:4c663812738fe961eb1c86',

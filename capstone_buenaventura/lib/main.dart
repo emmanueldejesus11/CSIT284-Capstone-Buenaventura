@@ -1,7 +1,9 @@
 import 'package:firebase_core/firebase_core.dart';
+import 'package:flutter/foundation.dart' show kIsWeb;
 import 'package:flutter/material.dart';
 import 'firebase_options.dart';
 import 'screens/home_screen.dart';
+import 'services/notification_service.dart';
 
 Future<void> main() async {
   WidgetsFlutterBinding.ensureInitialized();
@@ -9,6 +11,13 @@ Future<void> main() async {
     options: DefaultFirebaseOptions.currentPlatform,
   );
   runApp(const MyApp());
+
+  // Notifications only on Android/iOS, and never block the app from starting
+  if (!kIsWeb) {
+    NotificationService().init().catchError((e) {
+      debugPrint('Notification setup failed: $e');
+    });
+  }
 }
 
 class MyApp extends StatelessWidget {

@@ -1,4 +1,6 @@
+import 'package:flutter/foundation.dart' show kIsWeb;
 import 'package:flutter/material.dart';
+import 'package:firebase_messaging/firebase_messaging.dart';
 import '../models/announcement.dart';
 import '../services/announcement_service.dart';
 import '../widgets/announcement_card.dart';
@@ -14,6 +16,21 @@ class HomeScreen extends StatefulWidget {
 class _HomeScreenState extends State<HomeScreen> {
   final _service = AnnouncementService();
   bool _isAdmin = false;
+
+  @override
+  void initState() {
+    super.initState();
+    if (!kIsWeb) {
+      FirebaseMessaging.onMessage.listen((message) {
+        final n = message.notification;
+        if (n != null && mounted) {
+          ScaffoldMessenger.of(context).showSnackBar(
+            SnackBar(content: Text('${n.title}: ${n.body}')),
+          );
+        }
+      });
+    }
+  }
 
   void _openForm([Announcement? existing]) {
     Navigator.push(
